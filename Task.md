@@ -1,0 +1,127 @@
+Внимание! Читать строго последовательно!
+
+## Задачи
+1. [Реализовать отображение количества мин вокруг](#1)
+2. [Сделать так, чтобы отображались только открытые клетки](#2)
+3. [Закрашивать закрытые клетки серым прямоугольником](#3)
+4. [Центрировать текст клетки](#4)
+5. [Открытие соседних клеток.](#5)
+
+## Необходимое для понимания и выполнения работы
+
+### foreach
+foreach — это "искусственный" оператор Qt, который позволяет перебирать элементы контейнера без итерационной переменной.
+#### Синтаксис
+```
+foreach (ТипПеременной переменная, контейнер) {
+    операторы, действия над переменной;
+}
+```
+#### Примеры
+```cpp
+foreach (Cell *cell, m_cells) {
+    cell->open();
+}
+```
+#### Сравнение с обычным for ()
+```cpp
+QVector<int> ints;
+for (int i = 0; i < ints.count(); ++i) {
+    cout << ints[i] << endl;
+}
+```
+то же самое
+
+```cpp
+QVector<int> ints;
+foreach (int number, ints) {
+    cout << number << endl;
+}
+```
+#### Для тех, кто спросит: "А как же range-based for ()?"
+Ответ: Будем проходить позже.
+
+## Первая часть задания
+
+### 1. Реализовать отображение количества мин вокруг
+Задача [#14](/UrFU-Programming/Mines/issues/14)
+
+QGraphicsSimpleTextItem::setText() принимает QString. Для того, чтобы получить строку с целым числом, можно воспользоваться статическим методом QString::number().
+Что-то вроде ```m_text->setText(QString::number(99));```
+
+Ожидаемая статистика изменений:
+```
+ CellItem.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
+```
+
+### 2. Сделать так, чтобы отображались только открытые клетки
+Задача [#15](/UrFU-Programming/Mines/issues/15)
+
+Ожидаемая статистика изменений:
+```
+ CellItem.cpp | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+```
+### 3. Закрашивать закрытые клетки серым прямоугольником
+Задача [#16](/UrFU-Programming/Mines/issues/16)
+
+Изменения:
+```diff
+diff --git a/CellItem.cpp b/CellItem.cpp
+index 3192f04..d57672c 100644
+--- a/CellItem.cpp
++++ b/CellItem.cpp
+@@ -35,12 +35,15 @@ void CellItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
+ 
+     painter->drawRect(0, 0, cellSize, cellSize);
+ 
++    static const int border = 4;
+     if (m_cell->isOpen()) {
+         if (m_cell->haveMine()) {
+             m_text->setText("+");
+         } else if (m_cell->minesAround() > 0) {
+             m_text->setText(QString::number(m_cell->minesAround()));
+         }
++    } else {
++        painter->fillRect(border, border, cellSize - border * 2, cellSize - border * 2, Qt::lightGray);
+     }
+ }
+```
+
+### 4. Центрировать текст клетки.
+Задача [#17](/UrFU-Programming/Mines/issues/17)
+
+Воспользоваться следующими методами:
+- QGraphicsItem::setPos()
+- QGraphicsSimpleTextItem::boundingRect()
+- QRectF::width()
+- QRectF::height()
+
+Ожидаемая статистика изменений:
+```
+ CellItem.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+```
+
+### 5. Открытие соседних клеток.
+Задача [#6](/UrFU-Programming/Mines/issues/6)
+
+#### Предварительная задача
+Сейчас клетки можно открывать сколько угодно раз (то есть тело функции open() полностью выполняется при каждом вызове). Для того, чтобы при открытие соседних клеток не вызывало бесконечный цикл (и не "пробивало" стек), нужно в начале метода open() проверять, была ли данная клетка уже открыта.
+Итого: добавляем в начало Cell::open(): если клетка открыта — выходить из функции.
+
+Ожидаемая статистика изменений:
+```
+ Cell.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+```
+
+#### Основная задача
+При открытии клетки: если рядом с клеткой нет мин — открывать все соседние клетки.
+
+Ожидаемая статистика изменений:
+```
+ Cell.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+```
