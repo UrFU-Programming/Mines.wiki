@@ -11,8 +11,10 @@
 
 ## Дополнительная информация для выполнения работы
 
-### Ключевое слово static
-Ключевое слово static будем разбирать на следующем занятии.
+### 1. Ключевое слово static
+Ключевое слово static будем разбирать на следующем занятии. Всё же, для текущей практики вам нужно понять как минимум следующее:
+
+#### 1.1 Использование static при объявлении переменной
 Для понимания и выполения текущей практики достаточно знать, что переменная, объявленная как static, задаётся при первом использовании, остаётся в памяти после выхода из функции и сохраняет своё последнее значение.
 
 Пример:
@@ -53,7 +55,73 @@ void fun()
 ```
 В данном случае компилятор разместит <s>переменную</s> константу size в доступной только на чтение области данных, то есть программе не придётся создавать её при каждом входе в функцию fun().
 
-### Range-based for
+#### 1.2 Использование static при объявлении метода класса
+Метод класса, объявленный как static, не привязан ни к какому объекту, то есть у него нет указателя this и нет доступа к полям.
+
+Сокращённый, но реальный пример использования:
+```cpp
+class CBinder
+{
+public:
+    static CBinder *bindProperties(QObject *source, const QString &sourceProperty,
+                                   QObject *target, const QString &targetProperty)
+    {
+        if (!source || !target) {
+            return 0;
+        }
+
+        if (!source->haveProperty(sourceProperty)) {
+            return 0;
+        }
+        
+        if (!target->haveProperty(targetProperty)) {
+            return 0;
+        }
+
+        return new CBinder(source, sourceProperty, target, targetProperty);
+    }
+
+protected:
+    explicit CBinder(QObject *source, const QString &sourceProperty,
+                     QObject *target, const QString &targetProperty);
+
+};
+
+int main(int argc, char *argv[])
+{
+    QObject *source = getSomeSource();
+    QString sourceProperty = getSomeProperty();
+    QObject *target = getSomeTarget();
+    QString targetProperty = getSomeTargetProperty();
+    
+    // Ошибка компиляции: конструктор CBinder не доступен (не public)
+    CBinder binder(source, sourceProperty, target, targetProperty);
+    
+    // То же самое
+    CBinder *binder = new CBinder(source, sourceProperty, target, targetProperty);
+    
+    // А вот это - сработает.
+    CBinder *binder = CBinder::bindProperties(source, sourceProperty, target, targetProperty);
+    
+    return 0;
+}
+```
+
+##### 1.2.1 QString
+В классе QString есть метод ```static QString number(int n, int base = 10);```
+Для того, чтобы получить строку str с целым числом 99, можно написать
+```cpp
+QString str = QString::number(99);
+```
+
+Чтобы получить строку hexStr с шестнадцатиричным представлением целого числа 255, можно написать
+```cpp
+QString str = QString::number(255, 16);
+```
+
+А вообще - смотрите [справку](http://doc.qt.io/qt-5/qstring.html#number) (такая же справка доступна в Qt Creator по клавише F1).
+
+### 2 Range-based for
 В стандарте C++11 добавлена новая форма для оператора for, позволяющая перебирать элементы контейнера без итерационной переменной.
 
 #### Синтаксис
@@ -75,7 +143,7 @@ for (int i = 0; i < m_cells.count(); ++i) {
 }
 ```
 
-### foreach
+### 3 foreach
 foreach — это "искусственный" оператор Qt, который использовался для того же перебора элементов контейнера без итерационной переменной до появления стандарта C++11. Лучше использовать range-based for, но в уже написанном коде может попадаться использование foreach, поэтому будет неплохо ознакомиться и с его синтаксисом.
 
 #### Синтаксис
@@ -106,20 +174,21 @@ foreach (int number, ints) {
 }
 ```
 
-### new/delete
+### 4 new/delete
 Память, выделенная с помощью оператора ```new```, должна быть освобождена с помощью оператора ```delete```.
 (допишу позже)
 
-### Graphics View Framework
+### 5 Graphics View Framework
 Описание: http://doc.qt.io/qt-5/graphicsview.html
+
+***
 
 ## Первая часть задания
 
 ### 1. Реализовать отображение количества мин вокруг
 Задача [#14](/UrFU-Programming/Mines/issues/14)
 
-QGraphicsSimpleTextItem::setText() принимает QString. Для того, чтобы получить строку с целым числом, можно воспользоваться статическим методом QString::number().
-Что-то вроде ```m_text->setText(QString::number(99));```
+QGraphicsSimpleTextItem::setText() принимает QString.
 
 Ожидаемая статистика изменений:
 ```
