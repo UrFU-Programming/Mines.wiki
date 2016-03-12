@@ -181,6 +181,19 @@ foreach (int number, ints) {
 ### 5 Graphics View Framework
 Описание: http://doc.qt.io/qt-5/graphicsview.html
 
+[Полное описание](http://doc.qt.io/qt-5/qgraphicsitem.html) QGraphicsItem.
+Неожиданно, нашлось описание на русском:
+http://doc.crossplatform.ru/qt/4.7.x/qgraphicsitem.html#details
+http://doc.crossplatform.ru/qt/4.7.x/graphicsview.html
+
+Нужные для выполнения задания функции QGraphicsItem:
+- setPos() - задаёт позицию элемента *относительно родителя*.
+  - У CellItem родителя нет (мы сами так написали)
+  - Текстовому элементу в качестве родительского мы передаём наш CellItem.
+- boundingRect() - определяет прямоугольник, описывающий область, в которой происходит отрисовка элемента.
+  - В CellItem мы возвращаем прямоугольник, соответствующий размеру клетки
+  - QGraphicsSimpleTextItem возвращает прямоугольник, описывающий заданный текст.
+
 ***
 
 ## Первая часть задания
@@ -233,11 +246,7 @@ index 3192f04..d57672c 100644
 ### 4. Центрировать текст клетки.
 Задача [#17](/UrFU-Programming/Mines/issues/17)
 
-Воспользоваться следующими методами:
-- QGraphicsItem::setPos()
-- QGraphicsSimpleTextItem::boundingRect()
-- QRectF::width()
-- QRectF::height()
+Смотрите [описание методов QGraphicsItem](#5-graphics-view-framework)
 
 Ожидаемая статистика изменений:
 ```
