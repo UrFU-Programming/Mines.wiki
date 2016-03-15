@@ -437,14 +437,17 @@ index 3bfb767..b75b0d3 100644
 ### 10. Отметки для клеток
 Задача [#4](/UrFU-Programming/Mines/issues/4)
 
-Предлагаю добавить в класс Cell методы int mark() const; void toggleMark(); и поле int m_mark;
+Предлагаю добавить в класс Cell методы ```int mark() const;``` ```void toggleMark();``` и поле ```int m_mark;```
+
 Реализацию этих методов и модификацию CellItem делаем самостоятельно.
 
 Ожидаемая статистика изменений:
+```
  Cell.cpp     | 10 ++++++++++
  Cell.hpp     |  5 +++++
  CellItem.cpp | 15 ++++++++++++++-
  3 files changed, 29 insertions(+), 1 deletion(-)
+```
 
 ### 11. Ускоренное открытие клеток
 Задача [#10](/UrFU-Programming/Mines/issues/10)
@@ -454,7 +457,9 @@ index 3bfb767..b75b0d3 100644
 В CellItem при нажатии на левую кнопку мыши вызывать новый метод, если клетка уже открыта (в ином случае - открывать клетку).
 
 Ожидаемая статистика изменений:
+```
  Cell.cpp     | 19 +++++++++++++++++++
  Cell.hpp     |  1 +
  CellItem.cpp |  6 +++++-
  3 files changed, 25 insertions(+), 1 deletion(-)
+```
