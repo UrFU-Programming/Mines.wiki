@@ -202,6 +202,15 @@ http://doc.crossplatform.ru/qt/4.7.x/graphicsview.html
   - В CellItem мы возвращаем прямоугольник, соответствующий размеру клетки
   - QGraphicsSimpleTextItem возвращает прямоугольник, описывающий заданный текст.
 
+### 6 QObject, свойства, сигналы и слоты.
+
+Документация:
+- http://doc.qt.io/qt-5/signalsandslots.html
+- http://doc.qt.io/qt-5/properties.html
+Перевод документации:
+- http://doc.crossplatform.ru/qt/4.7.x/signalsandslots.html
+- http://doc.crossplatform.ru/qt/4.7.x/properties.html
+
 ***
 
 ## Первая часть задания
