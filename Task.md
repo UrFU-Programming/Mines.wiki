@@ -18,6 +18,7 @@
 11. [Ускоренное открытие клеток](#11-%D0%A3%D1%81%D0%BA%D0%BE%D1%80%D0%B5%D0%BD%D0%BD%D0%BE%D0%B5-%D0%BE%D1%82%D0%BA%D1%80%D1%8B%D1%82%D0%B8%D0%B5-%D0%BA%D0%BB%D0%B5%D1%82%D0%BE%D0%BA)
 12. [Field должен быть дочерним классом QObject](#12-field-%D0%B4%D0%BE%D0%BB%D0%B6%D0%B5%D0%BD-%D0%B1%D1%8B%D1%82%D1%8C-%D0%B4%D0%BE%D1%87%D0%B5%D1%80%D0%BD%D0%B8%D0%BC-%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D0%BE%D0%BC-qobject)
 13. [Cell должен быть дочерним классом QObject](#13-cell-%D0%B4%D0%BE%D0%BB%D0%B6%D0%B5%D0%BD-%D0%B1%D1%8B%D1%82%D1%8C-%D0%B4%D0%BE%D1%87%D0%B5%D1%80%D0%BD%D0%B8%D0%BC-%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D0%BE%D0%BC-qobject)
+14. [Исправляем взаимодействие Cell<->Field](#14-%D0%98%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BB%D1%8F%D0%B5%D0%BC-%D0%B2%D0%B7%D0%B0%D0%B8%D0%BC%D0%BE%D0%B4%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5-cell-field)
 
 ## Дополнительная информация для выполнения работы
 
@@ -506,4 +507,133 @@ index 3bfb767..b75b0d3 100644
  Cell.cpp | 3 ++-
  Cell.hpp | 4 +++-
  2 files changed, 5 insertions(+), 2 deletions(-)
+```
+
+### 14. Исправляем взаимодействие Cell<->Field
+Сейчас у нас Field управляет Cell, но и Cell вызывает методы Field.
+
+Для упрощения программы сделаем так, чтобы иерархия управления была строго однонаправленной.
+
+#### 14.1 Убираем из Cell вызовы m_field->cellAt().
+cellAt() у нас вызывается только для получения вектора соседей. Тут есть ещё один небольшой недостаток: после генерации поля вектор соседей не меняется, но у нас он каждый раз составляется заново. tryToOpenAround() вообще составляет вектор соседей два раза.
+
+Вместо динамического составления вектора, добавим в Cell метод задания соседей ```setNeighbors(const QVector<Cell*> &neighbors)``` и поле QVector<Cell*> m_neighbors.
+
+Код нахождения соседей перенесём из Cell в Field:
+- maybeAddCell() переносится просто так
+- Реализация getNeighbors() переносится в цикл в Field::prepare(). В этом цикле после сброса клетки находим её соседей и задаём их этой клетке методом setNeighbors().
+
+Реализацию Cell::getNeighbors() можно переписать как простой возврат поля m_neighbors.
+
+Ожидаемая статистика изменений:
+```
+ Cell.cpp  | 18 ++++--------------
+ Cell.hpp  |  3 +++
+ Field.cpp | 17 +++++++++++++++++
+ 3 files changed, 24 insertions(+), 14 deletions(-)
+```
+#### 14.2 Убираем из Cell вызовы Field::isGenerated() и Field::generate().
+Вместо того, чтобы в клетке говорить полю "сгенерируйся!", мы будем в клетке сообщать "клетка x, y открыта", а в поле отслеживать все такие сообщения и запускать генерацию при необходимости.
+
+1. Добавляем в Cell сигнал opened(int x, int y) и испускаем этот сигнал вместо запроса на генерацию поля.
+2. Добавляем в Field слот, который будет вызываться при открытии клетки.
+3. В слоте Field::onCellOpened(int x, int y) генерируем поле, если оно не сгенерированно.
+
+Коммит полностью:
+```diff
+commit d590604a46bb823615c1a42e78a3b460d54c7944
+Author: Alexandr Akulich <akulichalexander@gmail.com>
+Date:   Wed Mar 16 13:02:04 2016 +0500
+
+    Cell, Field: Refactored Field::generate() invocation.
+
+diff --git a/Cell.cpp b/Cell.cpp
+index 5e59ca5..6925cc4 100644
+--- a/Cell.cpp
++++ b/Cell.cpp
+@@ -46,9 +46,7 @@ void Cell::open()
+ 
+     m_open = true;
+ 
+-    if (!m_field->isGenerated()) {
+-        m_field->generate(x(), y());
+-    }
++    emit opened(x(), y());
+ 
+     if (minesAround() == 0) {
+         for (Cell *cell : getNeighbors()) {
+diff --git a/Cell.hpp b/Cell.hpp
+index 7430b86..488977f 100644
+--- a/Cell.hpp
++++ b/Cell.hpp
+@@ -32,6 +32,9 @@ public:
+     QVector<Cell*> getNeighbors() const;
+     void setNeighbors(const QVector<Cell*> &neighbors);
+ 
++signals:
++    void opened(int x, int y);
++
+ private:
+     Field *m_field;
+ 
+diff --git a/Field.cpp b/Field.cpp
+index a2e2431..fd15472 100644
+--- a/Field.cpp
++++ b/Field.cpp
+@@ -20,7 +20,9 @@ void Field::setSize(int width, int height)
+ 
+     for (int y = 0; y < height; ++y) {
+         for (int x = 0; x < width; ++x) {
+-            m_cells.append(new Cell(this, x, y));
++            Cell *cell = new Cell(this, x, y);
++            connect(cell, SIGNAL(opened(int,int)), this, SLOT(onCellOpened(int,int)));
++            m_cells.append(cell);
+         }
+     }
+ }
+@@ -93,3 +95,10 @@ Cell *Field::cellAt(int x, int y) const
+ 
+     return m_cells.at(x + y * m_width);
+ }
++
++void Field::onCellOpened(int x, int y)
++{
++    if (!isGenerated()) {
++        generate(x, y);
++    }
++}
+diff --git a/Field.hpp b/Field.hpp
+index 44a7639..2c35693 100644
+--- a/Field.hpp
++++ b/Field.hpp
+@@ -25,6 +25,9 @@ public:
+ 
+     Cell *cellAt(int x, int y) const;
+ 
++protected slots:
++    void onCellOpened(int x, int y);
++
+ private:
+     QVector<Cell*> m_cells;
+```
+
+Статистика коммита:
+```
+ Cell.cpp  |  4 +---
+ Cell.hpp  |  3 +++
+ Field.cpp | 11 ++++++++++-
+ Field.hpp |  3 +++
+ 4 files changed, 17 insertions(+), 4 deletions(-)
+```
+
+#### 14.3 Cleanup
+
+Удаляем все оставшиеся упоминания Field из класса Cell, исправляем вызов конструктора в Field.
+
+Ожидаемая статистика изменений:
+```
+ Cell.cpp  | 6 +-----
+ Cell.hpp  | 6 +-----
+ Field.cpp | 2 +-
+ 3 files changed, 3 insertions(+), 11 deletions(-)
 ```
