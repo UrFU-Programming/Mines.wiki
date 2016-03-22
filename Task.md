@@ -1105,6 +1105,7 @@ void MainWindow::onFieldStateChanged()
 ```
 
 ### 18. Добавление уровней сложности
+Задача [#11](/UrFU-Programming/Mines/issues/11)
 
 #### 18.1 Field::setSize().
 
@@ -1239,3 +1240,13 @@ index 407e0c9..539ddce 100644
  protected:
      void resizeEvent(QResizeEvent *event);
 ```
+
+#### 18.3 Действия для изменения сложности
+Добавляем меню Difficulty с пунктами из [#11](/UrFU-Programming/Mines/issues/11).
+
+#### 18.4 Действия для изменения сложности
+Для каждого из трёх действий добавляем слоты в MainWindow и реализуем их следующим образом:
+- Вызываем resizeField() с размерами поля, соответствующими сложности
+- Задаём количество мин
+- Запускаем новую игру
+- Обновляем масштаб поля (вызываем ```updateSceneScale();```).
