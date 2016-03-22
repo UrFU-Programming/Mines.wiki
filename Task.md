@@ -1145,3 +1145,94 @@ void Field::setSize(int width, int height)
 
 Читаем [описание операторов new и delete](#4-newdelete) и делаем самостоятельно.
 Решение заключается в добавлении в Field::setSize() четырёх строчек, одна из которых — пустая.
+
+#### 18.2 MainWindow::resizeField().
+
+Добавляем метод ```void MainWindow::resizeField(int width, int height)```.
+
+Подобно тому, как мы очищали Field от старых Cell, нам нужно очистить сцену от CellItem, привязанных к старым клеткам.
+
+До того, как мы добавили m_fieldItem и ещё два элемента, мы могли просто вызвать у сцены метод clear(), но теперь нам нужно удалить не все элементы, а только клетки. Мы переписали код так, что у нас клетки стали дочерними элементами поля (m_fieldItem). Это позволяет нам удалить клетки простым перебором и удалением дочерних элементов m_fieldItem.
+
+После удаления CellItem'ов мы можем смело изменять размер поля. Смело — потому что CellItem'ы сохраняли указатели на клетки и обращение по этим указателям для перерисовки клетки привело бы к ошибке, а так — нет клеток — нет проблемы.
+
+После изменения размера поля можно пересоздать элементы, как это было в конструкторе MainWindow и обновить размер m_fieldItem'a.
+
+Последний штрих — использовать новый метод в конструкторе MainWindow вместо старого кода.
+
+Коммит целиком:
+```diff
+commit a8d3588cf59d3d3a6c7886811a2e81a4e7d8873a
+Author: Alexandr Akulich <akulichalexander@gmail.com>
+Date:   Tue Mar 22 17:48:49 2016 +0500
+
+    MainWindow: Implemented resizeField() method.
+
+diff --git a/MainWindow.cpp b/MainWindow.cpp
+index 286c4af..83134d6 100644
+--- a/MainWindow.cpp
++++ b/MainWindow.cpp
+@@ -39,9 +39,6 @@ MainWindow::MainWindow(QWidget *parent) :
+     connect(m_field, SIGNAL(numberOfFlagsChanged(int)), this, SLOT(onFieldNumberOfFlagsChanged(int)));
+     connect(m_field, SIGNAL(stateChanged()), this, SLOT(onFieldStateChanged()));
+ 
+-    m_field->setSize(8, 8);
+-    m_field->setNumberOfMines(10);
+-
+     QGLFormat f = QGLFormat::defaultFormat();
+     f.setSampleBuffers(false);
+     f.setSamples(4);
+@@ -49,14 +46,8 @@ MainWindow::MainWindow(QWidget *parent) :
+     ui->graphicsView->setViewport(new QGLWidget(f));
+     ui->graphicsView->setScene(m_scene);
+ 
+-    m_fieldItem->setRect(0, 0, m_field->width() * CellItem::cellSize + fieldBorderWidth * 2,
+-                         m_field->height() * CellItem::cellSize + fieldBorderWidth * 2);
+-    for (int y = 0; y < m_field->height(); ++y) {
+-        for (int x = 0; x < m_field->width(); ++x) {
+-            CellItem *newItem = new CellItem(m_field->cellAt(x, y), m_fieldItem);
+-            newItem->setPos(x * CellItem::cellSize + fieldBorderWidth, y * CellItem::cellSize + fieldBorderWidth);
+-        }
+-    }
++    resizeField(8, 8);
++    m_field->setNumberOfMines(10);
+ 
+     m_scene->addItem(m_fieldItem);
+ 
+@@ -74,6 +65,23 @@ void MainWindow::newGame()
+     m_scene->update();
+ }
+ 
++void MainWindow::resizeField(int width, int height)
++{
++    for (QGraphicsItem *cell : m_fieldItem->childItems()) {
++        delete cell;
++    }
++
++    m_field->setSize(width, height);
++    m_fieldItem->setRect(0, 0, width * CellItem::cellSize + fieldBorderWidth * 2,
++                         height * CellItem::cellSize + fieldBorderWidth * 2);
++    for (int y = 0; y < height; ++y) {
++        for (int x = 0; x < width; ++x) {
++            CellItem *newItem = new CellItem(m_field->cellAt(x, y), m_fieldItem);
++            newItem->setPos(x * CellItem::cellSize + fieldBorderWidth, y * CellItem::cellSize + fieldBorderWidth);
++        }
++    }
++}
++
+ void MainWindow::resizeEvent(QResizeEvent *event)
+ {
+     QTimer::singleShot(0, this, SLOT(updateSceneScale()));
+diff --git a/MainWindow.hpp b/MainWindow.hpp
+index 407e0c9..539ddce 100644
+--- a/MainWindow.hpp
++++ b/MainWindow.hpp
+@@ -21,6 +21,7 @@ public:
+     ~MainWindow();
+ 
+     void newGame();
++    void resizeField(int width, int height);
+ 
+ protected:
+     void resizeEvent(QResizeEvent *event);
+```
