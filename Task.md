@@ -989,3 +989,42 @@ index ea0a33d..8e44b8b 100644
 ##### 17.1.5 Исправление позиционирования клеток.
 
 После последнего изменения клетки отображаются не в центре поля, а сверху/слева. Исправляем самостоятельно.
+
+#### 17.2 Прямоугольник под текст с описанием игрового состояния
+
+Добавляем в класс MainWindow поле QGraphicsRectItem *m_gameStateRect.
+В конструкторе создаём объект и задаём его z = 1 (так, что он будет отображаться поверх поля с z == 0, но под текстом с z == 2).
+Делаем прямоугольник прозрачным: вызываем у прямоугольника метод setOpacity() с параметром, например, 0.7.
+По-умолчанию прямоугольник рисуется прозрачным. Поменяем кисть, которой происходит закрашивание, на любую цветную. 
+Я сделал так: ```m_gameStateRect->setBrush(Qt::lightGray);```.
+Можно задать любой цвет (например ```m_gameStateRect->setBrush(QColor(200, 100, 100));``` и любую кисть, например линейный градиент:
+
+```cpp
+    QLinearGradient gradient(0, 0, 200, m_gameStateRect->rect().height());
+    gradient.setColorAt(0, QColor(00, 100, 0));
+    gradient.setColorAt(1, QColor(200, 0, 150));
+    m_gameStateRect->setBrush(gradient);
+```
+
+Не забываем добавить элемент на сцену.
+
+В слоте MainWindow::onFieldStateChanged() дописываем код размещения прямоугольника, например такой:
+```cpp
+void MainWindow::onFieldStateChanged()
+{
+    if (m_field->state() == Field::StateEnded) {
+        m_gameStateText->setText("Game over");
+        m_gameStateText->setPos((m_fieldItem->boundingRect().width() - m_gameStateText->boundingRect().width()) / 2,
+                               (m_fieldItem->boundingRect().height() - m_gameStateText->boundingRect().height()) / 2);
+
+        int rectHeight = m_fieldItem->boundingRect().height() * 0.3;
+
+        m_gameStateRect->setRect(0, (m_fieldItem->boundingRect().height() - rectHeight) / 2, m_field->width() * CellItem::cellSize + fieldBorderWidth * 2, rectHeight);
+        m_gameStateText->setVisible(true);
+        m_gameStateRect->setVisible(true);
+    } else {
+        m_gameStateText->setVisible(false);
+        m_gameStateRect->setVisible(false);
+    }
+}
+```
