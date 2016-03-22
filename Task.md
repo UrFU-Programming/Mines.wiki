@@ -73,6 +73,7 @@ void fun()
 
 Значение поля можно получить как через объект класса, так и используя именя класса как пространство имён:
 ```cpp
+// В заголовочном файле:
 class XmlData : public QObject
 {
     Q_OBJECT
@@ -87,6 +88,9 @@ public:
     bool load();
 };
 
+// Где-нибудь в реализации:
+const int XmlData::latestFormat = 10;
+
 void loadData() {
     XmlData data;
     data.load();
@@ -98,7 +102,7 @@ void loadData() {
 
 void printLatestFormat()
 {
-    qDebug() << "Format:" << XmlData::latestFormat; // Доступ по имени класса
+    qDebug() << "Format:" << XmlData::latestFormat; // Доступ через имя класса
 }
 ```
 
