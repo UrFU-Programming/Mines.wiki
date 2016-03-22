@@ -1162,14 +1162,14 @@ void Field::setSize(int width, int height)
 
 Коммит целиком:
 ```diff
-commit a8d3588cf59d3d3a6c7886811a2e81a4e7d8873a
+commit c77fef4ec297abfe387ad50b15a321880cf0a9c4
 Author: Alexandr Akulich <akulichalexander@gmail.com>
 Date:   Tue Mar 22 17:48:49 2016 +0500
 
     MainWindow: Implemented resizeField() method.
 
 diff --git a/MainWindow.cpp b/MainWindow.cpp
-index 286c4af..83134d6 100644
+index 286c4af..4abc1f9 100644
 --- a/MainWindow.cpp
 +++ b/MainWindow.cpp
 @@ -39,9 +39,6 @@ MainWindow::MainWindow(QWidget *parent) :
@@ -1199,7 +1199,7 @@ index 286c4af..83134d6 100644
  
      m_scene->addItem(m_fieldItem);
  
-@@ -74,6 +65,23 @@ void MainWindow::newGame()
+@@ -74,6 +65,25 @@ void MainWindow::newGame()
      m_scene->update();
  }
  
@@ -1210,12 +1210,14 @@ index 286c4af..83134d6 100644
 +    }
 +
 +    m_field->setSize(width, height);
-+    m_fieldItem->setRect(0, 0, width * CellItem::cellSize + fieldBorderWidth * 2,
++    m_fieldItem->setRect(0, 0,
++                         width * CellItem::cellSize + fieldBorderWidth * 2,
 +                         height * CellItem::cellSize + fieldBorderWidth * 2);
 +    for (int y = 0; y < height; ++y) {
 +        for (int x = 0; x < width; ++x) {
 +            CellItem *newItem = new CellItem(m_field->cellAt(x, y), m_fieldItem);
-+            newItem->setPos(x * CellItem::cellSize + fieldBorderWidth, y * CellItem::cellSize + fieldBorderWidth);
++            newItem->setPos(x * CellItem::cellSize + fieldBorderWidth,
++                            y * CellItem::cellSize + fieldBorderWidth);
 +        }
 +    }
 +}
