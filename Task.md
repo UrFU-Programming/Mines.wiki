@@ -891,3 +891,100 @@ void MainWindow::onFieldStateChanged()
 ```
 
 Если после пункта 2.2 у вас появилась ошибка компиляции — читаем текст ошибки, понимаем, как плохо давать короткие имена переменным и исправляем ошибку.
+
+### 17. Улучшаем внешний вид
+Для возможности сглаживания ([задание 8.4](#84-%D0%A1%D0%B3%D0%BB%D0%B0%D0%B6%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BB%D0%B8%D0%BD%D0%B8%D0%B9-%D1%87%D0%B0%D1%81%D1%82%D1%8C-2)) boundingRect() элементов может быть чуть больше, чем размер элементов. Это может привести к небольшим "колебаниям" сцены из-за увеличения её размера и перемасштабирования вида (view) при открытии клеток, расположенных на границе сцены.
+
+Добавим прямоугольник, изображающий игровое поле как для общего улучшения внешнего вида, так и для избавления от описанных неприятных дёрганий при открытии клеток.
+
+#### 17.1 FieldItem
+Обойдёмся без создания класса, просто добавим m_fieldItem типа QGraphicsRectItem.
+
+##### 17.1.1 CellItem::cellSize
+
+Для того, чтобы отобразить поле нужного размера, нам понадобится узнать размеры клеток. Читаем про [использование static при объявлении полей и методов класса](#12-%D0%98%D1%81%D0%BF%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5-static-%D0%BF%D1%80%D0%B8-%D0%BE%D0%B1%D1%8A%D1%8F%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B8-%D0%BF%D0%BE%D0%BB%D0%B5%D0%B9-%D0%B8-%D0%BC%D0%B5%D1%82%D0%BE%D0%B4%D0%BE%D0%B2-%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D0%B0) и делаем cellSize константным статическим полем класса CellItem.
+
+##### 17.1.2 fieldBorderWidth
+
+Добавляем статическую переменную со значением отступа клеток от границ поля:
+```diff
+diff --git a/MainWindow.cpp b/MainWindow.cpp
+index db4538b..e2a0f09 100644
+--- a/MainWindow.cpp
++++ b/MainWindow.cpp
+@@ -9,6 +9,8 @@
+ #include <QGraphicsScene>
+ #include <QTimer>
+ 
++static const int fieldBorderWidth = CellItem::cellSize / 2;
++
+ MainWindow::MainWindow(QWidget *parent) :
+     QMainWindow(parent),
+     ui(new Ui::MainWindow)
+```
+
+##### 17.1.3 Исправление конструктора CellItem
+Раз уж у нас появляется элемент, отображающий поле, то будет логично разместить клетки на этом элементе. Это позволит нам произвольно позиционировать поле (например, чтобы добавить отображение какой-либо дополнительной информации прямо внутри QGraphicsView).
+
+Для размещения одних элементов внутри других обычно используется передача указателя на родительский элемент в конструктор дочернего элемента. Это предусмотрено в QGraphicsItem, но мы до сих пор игнорировали это в CellItem.
+
+Добавим в конструктор CellItem аргумент ```QGraphicsItem *parent``` и передадим этот аргумент конструктору 
+QGraphicsItem().
+
+```diff
+diff --git a/CellItem.cpp b/CellItem.cpp
+index 6aadcc8..028c581 100644
+--- a/CellItem.cpp
++++ b/CellItem.cpp
+@@ -8,8 +8,8 @@
+ 
+ const int CellItem::cellSize = 32;
+ 
+-CellItem::CellItem(Cell *cell) :
+-    QGraphicsItem()
++CellItem::CellItem(Cell *cell, QGraphicsItem *parent) :
++    QGraphicsItem(parent)
+ {
+     m_cell = cell;
+     m_text = new QGraphicsSimpleTextItem(this);
+diff --git a/CellItem.hpp b/CellItem.hpp
+index ea0a33d..8e44b8b 100644
+--- a/CellItem.hpp
++++ b/CellItem.hpp
+@@ -9,7 +9,7 @@ class QGraphicsSimpleTextItem;
+ class CellItem : public QGraphicsItem
+ {
+ public:
+-    CellItem(Cell *cell);
++    CellItem(Cell *cell, QGraphicsItem *parent = 0);
+     static const int cellSize;
+ 
+     // QGraphicsItem interface
+```
+
+Обратите внимание, что у аргумента parent есть значение по-умолчанию. Это позволяет создавать объекты как с родителем, так и без.
+
+##### 17.1.4 Добавление графического элемента поля.
+
+Перед добавлением клеток на сцену зададим полю прямоугольник:
+```cpp
+    m_fieldItem->setRect(0, 0, m_field->width() * CellItem::cellSize + fieldBorderWidth * 2,
+                         m_field->height() * CellItem::cellSize + fieldBorderWidth * 2);
+```
+
+Добавление клеток придётся переписать так, чтобы 1) m_fieldItem был родительским элементом для клеток и 2) клетки правильно позиционировались в элементе поля.
+
+```cpp
+     for (int y = 0; y < m_field->height(); ++y) {
+         for (int x = 0; x < m_field->width(); ++x) {
++            CellItem *newItem = new CellItem(m_field->cellAt(x, y), m_fieldItem);
++            newItem->setPos(x * CellItem::cellSize, y * CellItem::cellSize);
+         }
+     }
+```
+
+В конце конструктора не забываем добавить элемент поля на сцену: ```m_scene->addItem(m_fieldItem);```.
+
+##### 17.1.5 Исправление позиционирования клеток.
+
+После последнего изменения клетки отображаются не в центре поля, а сверху/слева. Исправляем самостоятельно.
