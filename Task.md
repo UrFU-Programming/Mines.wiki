@@ -1281,3 +1281,78 @@ index 407e0c9..539ddce 100644
 
 
 ***
+
+## Четвёртая часть (QML)
+
+Задания ещё не готовы.
+
+### 20 Добавление свойств поля
+Свойства задаются макросом Q_PROPERTY, который пишется в описании класса после макроса Q_OBJECT. Макрос принимает следующие параметры: тип, название, функция чтения, функция записи, сигнал-уведомление об изменении.
+
+Пример:
+
+```cpp
+Q_PROPERTY(int width READ width WRITE setWidth NOTIFY widthChanged)
+```
+
+Добавляем свойства width, height, numberOfMines и numberOfFlags.
+
+Сеттеры (методы записи) реализуем как вызов setSize() с уже заданным комплементарным значением:
+```diff
+@@ -13,6 +13,16 @@ bool Field::isGenerated() const
+     return m_generated;
+ }
+ 
++void Field::setWidth(int width)
++{
++    setSize(width, height());
++}
++
++void Field::setHeight(int height)
++{
++    setSize(width(), height);
++}
++
+ void Field::setSize(int width, int height)
+```
+
+### 21 Добавление свойств клетки
+
+Добавляем свойства haveMine, isOpen, mark, minesAround.
+
+Все свойства должны быть доступны только для чтения.
+
+### 22 Регистрация QML типов
+
+```diff
+diff --git a/main.cpp b/main.cpp
+index 1886701..7fd05d7 100644
+--- a/main.cpp
++++ b/main.cpp
+@@ -1,11 +1,32 @@
+ #include "MainWindow.hpp"
+ #include <QApplication>
+ 
++#include <QtQml>
++
++#include "Field.hpp"
++#include "Cell.hpp"
++
+ int main(int argc, char *argv[])
+ {
+     QApplication a(argc, argv);
++
++    qmlRegisterType<Field>("GameComponents", 1, 0, "Field");
++    qmlRegisterType<Cell>("GameComponents", 1, 0, "Cell");
++
+     MainWindow w;
+     w.show();
+```
+
+### 23 Создание QQuickView
+### 24 Добавление main.qml
+### 25 Создание CellItem и его связь с Cell.
+### 26 Завершение реализации CellItem.
+### 27 Перенос Field в main.qml
+### 28 Добавление таймера и счётчика мин
+### 29 Добавление информации об окончании игры ("game over" screen)
