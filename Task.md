@@ -307,9 +307,11 @@ void shutdown()
 Описание: http://doc.qt.io/qt-5/graphicsview.html
 
 [Полное описание](http://doc.qt.io/qt-5/qgraphicsitem.html) QGraphicsItem.
+
 Неожиданно, нашлось описание на русском:
-http://doc.crossplatform.ru/qt/4.7.x/qgraphicsitem.html#details
-http://doc.crossplatform.ru/qt/4.7.x/graphicsview.html
+
+- http://doc.crossplatform.ru/qt/4.7.x/qgraphicsitem.html#details
+- http://doc.crossplatform.ru/qt/4.7.x/graphicsview.html
 
 Нужные для выполнения задания функции QGraphicsItem:
 - setPos() - задаёт позицию элемента *относительно родителя*.
@@ -324,7 +326,9 @@ http://doc.crossplatform.ru/qt/4.7.x/graphicsview.html
 Документация:
 - http://doc.qt.io/qt-5/signalsandslots.html
 - http://doc.qt.io/qt-5/properties.html
+
 Перевод документации:
+
 - http://doc.crossplatform.ru/qt/4.7.x/signalsandslots.html
 - http://doc.crossplatform.ru/qt/4.7.x/properties.html
 
@@ -1284,45 +1288,44 @@ index 407e0c9..539ddce 100644
 
 ## Четвёртая часть (QML)
 
-Задания ещё не готовы.
+### 20 QMLификация поля
+Прежде чем приступить к заданию, повторите материал из [шестого раздела](#6-qobject-%D1%81%D0%B2%D0%BE%D0%B9%D1%81%D1%82%D0%B2%D0%B0-%D1%81%D0%B8%D0%B3%D0%BD%D0%B0%D0%BB%D1%8B-%D0%B8-%D1%81%D0%BB%D0%BE%D1%82%D1%8B)
 
-### 20 Добавление свойств поля
-Свойства задаются макросом Q_PROPERTY, который пишется в описании класса после макроса Q_OBJECT. Макрос принимает следующие параметры: тип, название, функция чтения, функция записи, сигнал-уведомление об изменении.
+### 20.1 Расширение мета-объектного интерфейса Field свойствами width, height.
 
-Пример:
-
-```cpp
-Q_PROPERTY(int width READ width WRITE setWidth NOTIFY widthChanged)
-```
-
-Добавляем свойства width, height, numberOfMines и numberOfFlags.
-
-Сеттеры (методы записи) реализуем как вызов setSize() с уже заданным комплементарным значением:
+Пока можно сделать все свойства доступными только для чтения, то есть достаточно добавить следующие объявления:
 ```diff
-@@ -13,6 +13,16 @@ bool Field::isGenerated() const
-     return m_generated;
- }
- 
-+void Field::setWidth(int width)
-+{
-+    setSize(width, height());
-+}
-+
-+void Field::setHeight(int height)
-+{
-+    setSize(width(), height);
-+}
-+
- void Field::setSize(int width, int height)
+diff --git a/Field.hpp b/Field.hpp
+index bba3711..2c3f054 100644
+--- a/Field.hpp
++++ b/Field.hpp
+@@ -9,20 +9,23 @@ class Cell;
+ class Field : public QObject
+ {
+     Q_OBJECT
++    Q_PROPERTY(int width READ width NOTIFY widthChanged)
++    Q_PROPERTY(int height READ height NOTIFY heightChanged)
+ public:
 ```
 
-### 21 Добавление свойств клетки
+Ширина и высота могут изменяться (пока только методом setSize()), поэтому нужно добавить сигналы, уведомляющие об изменении значений свойств:
 
-Добавляем свойства haveMine, isOpen, mark, minesAround.
+```diff
+ signals:
+     void numberOfFlagsChanged(int number);
+     void stateChanged();
+ 
++    void widthChanged(int newWidth);
++    void heightChanged(int newHeight);
++
+ protected slots:
+     void onCellOpened(int x, int y);
+     void onCellMarkChanged();
+```
 
-Все свойства должны быть доступны только для чтения.
+Испускание сигналов добавляем самостоятельно (в метод Field::setSize()).
 
-### 22 Регистрация QML типов
+#### 20.2 Регистрация QML типа
 
 ```diff
 diff --git a/main.cpp b/main.cpp
@@ -1336,24 +1339,67 @@ index 1886701..7fd05d7 100644
 +#include <QtQml>
 +
 +#include "Field.hpp"
-+#include "Cell.hpp"
 +
  int main(int argc, char *argv[])
  {
      QApplication a(argc, argv);
 +
 +    qmlRegisterType<Field>("GameComponents", 1, 0, "Field");
-+    qmlRegisterType<Cell>("GameComponents", 1, 0, "Cell");
 +
      MainWindow w;
      w.show();
 ```
 
-### 23 Создание QQuickView
-### 24 Добавление main.qml
-### 25 Создание CellItem и его связь с Cell.
-### 26 Завершение реализации CellItem.
-### 27 Перенос Field в main.qml
-### 28 Добавление gameStateItem
-- Прямоугольник цвета "#c0c0c0" с opacity 0.7
-- Текст с описанием состояния игры (Game over)
+qmlRegisterType - шаблонная функция (то есть принимает тип в угловых скобках). Первый аргумент — строка для импорта в QML. Второй и третий — мажорная и минорная версии компонента. Четвёртый аргумент — название типа в QML.
+
+Вот [так](https://code.woboq.org/qt5/qtdeclarative/src/quick/items/qquickitemsmodule.cpp.html#151) регистрируются обычные Qt'ные типы. (uri = "QtQuick").
+
+### 21 QMLификация клетки
+
+#### 21.1 Добавляем свойства
+Добавляем свойства haveMine, isOpen, exploded, minesAround и mark.
+
+Для того, чтобы использовать перечисление State, нужно зарегистрировать его тип в мета-объектной системе. Для этого сразу после объявления перечисления добавляем макрос Q_ENUM с именем типа.
+
+Сигналы реализуем самостоятельно.
+
+#### 21.2 Регистрация QML типа.
+
+Делаем самостоятельно, по аналогии с 20.2.
+
+#### 21.3 Исправляем объявление конструктора Cell
+
+Текущий код не скомпилируется, потому что регистрация компонента подразумевает, что его можно создать (то есть написать в QML ``` Cell { id: cell }```), но в нашем случае нельзя "просто так" создать Cell, потому что конструктор принимает два обязательных параметра — x и y.
+
+Исправляем ситуацию добавлением значений по-умолчанию, например: ```int x = 0, int y = 0```.
+
+Образец изменений применяемых к началу заголовочного файла:
+```diff
+diff --git a/Cell.hpp b/Cell.hpp
+index f3977f3..8a268e5 100644
+--- a/Cell.hpp
++++ b/Cell.hpp
+@@ -7,14 +7,20 @@
+ class Cell : public QObject
+ {
+     Q_OBJECT
++    Q_PROPERTY(bool haveMine READ haveMine NOTIFY haveMineChanged)
++    Q_PROPERTY(bool isOpen READ isOpen NOTIFY opened)
++    Q_PROPERTY(bool exploded READ isExploded NOTIFY explodedChanged)
++    Q_PROPERTY(int minesAround READ minesAround NOTIFY minesAroundChanged)
++    Q_PROPERTY(Mark mark READ mark NOTIFY markChanged)
+ public:
+     enum Mark {
+         MarkNothing,
+         MarkFlagged,
+         MarkQuestioned
+     };
++    Q_ENUM(Mark)
+ 
+-    Cell(int x, int y);
++    Cell(int x = 0, int y = 0);
+ 
+     void reset();
+ 
+@@ -28,19 +34,24 @@ public:
+```
