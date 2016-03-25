@@ -1572,11 +1572,155 @@ Rectangle {
 ```
 
 ### 24 Создание CellItem и взаимодействие с Cell.
+
 #### 24.1 Извлечение CellItem
+Нажимаем Alt+Enter на Rectangle в Repeater и выбираем первый пункт — извлечение компонента в отдельный файл.
+Назовём файл CellItem. Файл автоматически добавится в проект и в список ресурсов, а его имя теперь является типом QML, доступным в main.qml.
+
 #### 24.2 Field::cellAt()
+Для связи визуальной и логической частей клетки воспользуемся методом Field::cellAt().
+Прежде всего, отмечаем метод cellAt() как доступный для вызова из qml, для этого добавляем макрос Q_INVOKABLE перед объявлением cellAt():
+
+```diff
+diff --git a/Field.hpp b/Field.hpp
+index a1bb733..b6a4c8b 100644
+--- a/Field.hpp
++++ b/Field.hpp
+@@ -34,7 +34,7 @@ public:
+     int width() const { return m_width; }
+     int height() const { return m_height; }
+ 
+-    Cell *cellAt(int x, int y) const;
++    Q_INVOKABLE Cell *cellAt(int x, int y) const;
+ 
+ signals:
+     void numberOfFlagsChanged(int number);
+```
+
+Этот макрос добавит в мета-объектную систему информацию о том, что у класса Field есть метод cellAt().
+
 #### 24.3 Cell x и y из index
+Добавим в CellItem свойство, которое будет содержать указатель на соответствующую логическую клетку.
+
+Для объявления свойства в QML элементе нужно написать ключевое слово property, потом тип свойства, его имя и, опционально, его значение через двоеточие. Можно не указывать никакое значение (потому что мы всё-равно будем его перезаписывать настоящим значением из поля), либо указать null.
+
+```diff
+diff --git a/CellItem.qml b/CellItem.qml
+index 67657aa..616b442 100644
+--- a/CellItem.qml
++++ b/CellItem.qml
+@@ -6,4 +6,6 @@ Rectangle {
+     height: 64
+     border.color: "black"
+     border.width: 2
++
++    property Cell cell: null
+ }
+```
+
+Теперь в main.qml зададим графической клетке её логическую клетку:
+
+```diff
+diff --git a/main.qml b/main.qml
+index 62b80f0..7fec21d 100644
+--- a/main.qml
++++ b/main.qml
+@@ -11,6 +11,7 @@ Rectangle {
+             model: field.width * field.height
+ 
+             CellItem {
++                cell: field.cellAt(index % field.width, index / field.width)
+             }
+         }
+     }
+```
+
+Всё, готово. Исходя из индекса мы нашли координаты клетки и задали значение свойства результату вызова Field::cellAt() с найденными координатами.
+
 #### 24.4 Взаимодействие Cell -> CellItem
+Добавим серый прямоугольник, который будет отображаться, если клетка закрыта.
+
+```diff
+diff --git a/CellItem.qml b/CellItem.qml
+index 616b442..61ab7b9 100644
+--- a/CellItem.qml
++++ b/CellItem.qml
+@@ -8,4 +8,11 @@ Rectangle {
+     border.width: 2
+ 
+     property Cell cell: null
++
++    Rectangle {
++        color: "#c0c0c0"
++        visible: !cell.isOpen
++        anchors.fill: parent
++        anchors.margins: 2
++    }
+ }
+```
+
 #### 24.5 Взаимодействие CellItem -> Cell
+
+##### 24.5.1 C++
+В qml доступны только методы, информация о которох есть в мета-объектной системе, то есть только методы, отмеченные Q_INVOKABLE и публичные слоты.
+
+Слот — это метод-действие, изменяющее состояние объекта, обычно являющееся реакцией на какое-то событие (сигнал) и не возвращающее никаких значений. Мы сделали cellAt() вызываемым (invokable), потому что он (этот метод) не изменяет объект, поэтому не подходит семантически.
+
+Открытие клетки вполне подходит определению действия, так что сделаем метод Cell::open() публичным слотом:
+
+```diff
+diff --git a/Cell.hpp b/Cell.hpp
+index dba35fd..410ca0c 100644
+--- a/Cell.hpp
++++ b/Cell.hpp
+@@ -34,7 +34,6 @@ public:
+ 
+     bool isOpen() const { return m_open; }
+     bool isExploded() { return m_exploded; }
+-    void open();
+     void reveal();
+     void tryToOpenAround();
+ 
+@@ -44,6 +43,9 @@ public:
+     QVector<Cell*> getNeighbors() const;
+     void setNeighbors(const QVector<Cell*> &neighbors);
+ 
++public slots:
++    void open();
++
+ signals:
+```
+
+Кстати, чтобы «два раза не вставать», стоит подумать, какие ещё методы соответствуют публично-доступным действиям, то есть могут вызываться из графического интерфейса и так же перенести их в секцию слотов.
+
+##### 24.5.2 QML
+Добавим элемент MouseArea для открытия клетки по щелчку мышкой.
+
+Объект MouseArea наследуется от Item, поэтому имеет все знакомые настройки для позиционирования.
+Сделаем так, чтобы элемент заполнил всю клетку. Далее, воспользуемся сигналом clicked() для открытия клетки:
+
+```diff
+commit d218261754faa7eca862a9d66b97c095f17216ff
+Author: Alexandr Akulich <akulichalexander@gmail.com>
+Date:   Fri Mar 25 20:06:30 2016 +0500
+
+    CellItem: Added MouseArea to open the cell on click.
+
+diff --git a/CellItem.qml b/CellItem.qml
+index 61ab7b9..21bd854 100644
+--- a/CellItem.qml
++++ b/CellItem.qml
+@@ -15,4 +15,9 @@ Rectangle {
+         anchors.fill: parent
+         anchors.margins: 2
+     }
++
++    MouseArea {
++        anchors.fill: parent
++        onClicked: cell.open()
++    }
+ }
+```
 
 ### 25 Завершение реализации CellItem.
 ### 26 Добавление gameStateItem
