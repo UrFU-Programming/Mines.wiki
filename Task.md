@@ -1393,7 +1393,7 @@ index 1886701..7fd05d7 100644
 
 Исправляем ситуацию добавлением значений по-умолчанию, например: ```int x = 0, int y = 0```.
 
-Образец изменений применяемых к началу заголовочного файла:
+Часть изменений, применяемых к началу заголовочного файла:
 ```diff
 diff --git a/Cell.hpp b/Cell.hpp
 index f3977f3..8a268e5 100644
@@ -1404,9 +1404,6 @@ index f3977f3..8a268e5 100644
  {
      Q_OBJECT
 +    Q_PROPERTY(bool haveMine READ haveMine NOTIFY haveMineChanged)
-+    Q_PROPERTY(bool isOpen READ isOpen NOTIFY opened)
-+    Q_PROPERTY(bool exploded READ isExploded NOTIFY explodedChanged)
-+    Q_PROPERTY(int minesAround READ minesAround NOTIFY minesAroundChanged)
 +    Q_PROPERTY(Mark mark READ mark NOTIFY markChanged)
  public:
      enum Mark {
