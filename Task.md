@@ -1780,5 +1780,83 @@ index 61ab7b9..21bd854 100644
 ### 29 Автомасштабирование
 Автоматическое масштабирование клеток под размер окна с сохранением пропорций (то есть клетки должны оставаться квадратными)
 
+#### 29.1 QML/CellItem
+
+- Добавляем свойство int size, которое будет определять размер клеток. По-умолчанию = 64.
+- Меняем width и hight, которые теперь равны size.
+- Меняем размер шрифта для текста. size * 0.8 смотрится неплохо.
+- Меняем отступы серого/зелёного/красного прямоугольников на size * 0.14, но не меньше двух.  ```(size * 0.14) < 2 ? 2 : size * 0.14``` Значение 0.14 подобрал экспериментально.
+
+#### 29.2 QML/Main
+
+Для того, чтобы вписать поле в окно, нам нужно знать соотношение сторон поля и соотношение сторон окна.
+
+В качестве области для клеток мы будем использовать не всё поле, а поле с отступом. Поэтому, для того, чтобы упростить вычисления соотношения сторон, добавим Item, который будет вписываться в окно с отступом.
+Теперь:
+
+- Считаем соотношение сторон окна.
+- Считаем соотношение сторон поля.
+- Вычисляем коэффициент изменения высоты: если мы вписываем клетки по высоте (то есть у нас остаётся запас по горизонтали), то высота клетки будет равна просто высоте поля, разделённой на количество клеток (коэффициент к высоте = 1). Если мы вписываем клетки по ширине, то есть ограничением является высота, то мы должны умножить высоту клетки на соотношение соотношения окна к полю.
+- Задаём размер клеток равный высоте окна, разделённой на высоту клетки и умноженной на коэффициент.
+Итого:
+
+```diff
+commit 5dc33a500431b955d89e76ec6effa468cbd59c6d
+Author: Alexandr Akulich <akulichalexander@gmail.com>
+Date:   Tue Apr 5 11:54:24 2016 +0500
+
+    QML/Main: Implemented cells auto scale to fit view.
+
+diff --git a/main.qml b/main.qml
+index af696a0..4727e8a 100644
+--- a/main.qml
++++ b/main.qml
+@@ -2,6 +2,7 @@ import QtQuick 2.0
+ import GameComponents 1.0
+ 
+ Rectangle {
++    id: window
+     width: 800
+     height: 600
+ 
+@@ -12,15 +13,28 @@ Rectangle {
+         radius: 10
+         anchors.fill: parent
+ 
+-        Grid {
+-            id: fieldItem
+-            anchors.centerIn: parent
+-            columns: field.width
+-            Repeater {
+-                model: field.width * field.height
++        Item {
++            id: cellContainer
++            anchors.fill: parent
++            anchors.margins: 10
++            property real windowProportion: width / height
++            property real fieldProportion: field.width * 1.0 / field.height
++            property real fixupFactor: windowProportion > fieldProportion ? 1 : windowProportion / fieldProportion
++            property int preferredSize: height / field.height * fixupFactor
++
++            Grid {
++                id: fieldItem
++                anchors.centerIn: parent
++
++                columns: field.width
++                Repeater {
++                    id: cellRepeater
++                    model: field.width * field.height
+ 
+-                CellItem {
+-                    cell: field.cellAt(index % field.width, index / field.width)
++                    CellItem {
++                        cell: field.cellAt(index % field.width, index / field.width)
++                        size: cellContainer.preferredSize
++                    }
+                 }
+             }
+         }
+```
+
 ### 30 Таймер
 Таймер должен запускаться при генерации поля и останавливаться в конце игры.
