@@ -1267,6 +1267,41 @@ index 407e0c9..539ddce 100644
 - Запускаем новую игру
 - Обновляем масштаб поля (вызываем ```updateSceneScale();```).
 
+#### 18.5 updateSceneScale()
+В документации QGraphicsScene написано:
+```sceneRect() will return the largest bounding rect of all items on the scene since the scene was created (i.e., a rectangle that grows when items are added to or moved in the scene, but never shrinks).```
+
+Поэтому обновление масштаба работает неправильно при уменьшении количества клеток. Что же, будем задавать sceneRect вручную. Для подсчёта настоящих размеров сцены можно воспользоваться методом ```QGraphicsScene::itemsBoundingRect()```.
+
+Применяем патч с помощью git am:
+
+```diff
+From c2fee20df95f2f2780c739392efed31ba4bf7abd Mon Sep 17 00:00:00 2001
+From: Alexandr Akulich <akulichalexander@gmail.com>
+Date: Thu, 28 Apr 2016 12:39:37 +0500
+Subject: [PATCH] MainWindow: Fixed scene scale.
+
+Added missing scene rect adjustment.
+---
+ MainWindow.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/MainWindow.cpp b/MainWindow.cpp
+index 5eb8717..a5ba9e0 100644
+--- a/MainWindow.cpp
++++ b/MainWindow.cpp
+@@ -42,5 +42,6 @@ void MainWindow::resizeEvent(QResizeEvent *event)
+ 
+ void MainWindow::updateSceneScale()
+ {
++    m_scene->setSceneRect(m_scene->itemsBoundingRect());
+     ui->graphicsView->fitInView(m_scene->sceneRect(), Qt::KeepAspectRatio);
+ }
+-- 
+2.7.4
+
+```
+
 ### 19 Открытие поля при победе
 #### 19.1 Модификация Cell
 
