@@ -1816,16 +1816,23 @@ index 61ab7b9..21bd854 100644
 Попробуем реализовать выход из игры по нажатию стандартной комбинации клавиш QKeySequence::StandardKey::Quit.
 
 Давайте посмотрим, как это должно работать.
+```qml
 if (event.matches(StandardKey.Quit)) {
+```
 
 event — объект типа QKeyEvent.
+
 matches — метод [QKeyEvent::matches()](http://code.woboq.org/qt5/qtbase/src/gui/kernel/qevent.cpp.html#_ZNK9QKeyEvent7matchesEN12QKeySequence11StandardKeyE)
+
 StandardKey.Quit — константа [QKeySequence::StandardKey::Quit](https://code.woboq.org/qt5/qtbase/src/gui/kernel/qkeysequence.h.html#QKeySequence::StandardKey::Quit)
 
 Этот метод вызывает [QKeySequence::keyBindings()](http://code.woboq.org/qt5/qtbase/src/gui/kernel/qkeysequence.cpp.html#_ZN12QKeySequence11keyBindingsENS_11StandardKeyE),
 который вызывает QGuiApplicationPrivate::platformTheme()->keyBindings(key).
+
 Метод platformTheme() возвращает разные объекты на разных платформах, благодаря чему на каждой платформе используется "родное" оформление и "родные" комбинации клавиш. В Windows (в зависимости от версии) платформа может обеспечиваться плагином "windows" [QWindowsTheme](http://code.woboq.org/qt5/qtbase/src/plugins/platforms/windows/qwindowstheme.h.html), либо "winrt" [QWinRTTheme](http://code.woboq.org/qt5/qtbase/src/plugins/platforms/winrt/qwinrttheme.h.html).
-Ни в одном из этих классов метод keyBindings() не переопределён, значит используется метод базового класса [QPlatformTheme::keyBindings()](http://code.woboq.org/qt5/qtbase/src/gui/kernel/qplatformtheme.cpp.html#_ZNK14QPlatformTheme11keyBindingsEN12QKeySequence11StandardKeyE). 
+
+Ни в одном из этих классов метод keyBindings() не переопределён, значит используется метод базового класса [QPlatformTheme::keyBindings()](http://code.woboq.org/qt5/qtbase/src/gui/kernel/qplatformtheme.cpp.html#_ZNK14QPlatformTheme11keyBindingsEN12QKeySequence11StandardKeyE).
+
 (На моей платформе используется класс [KdePlatformTheme](http://code.woboq.org/qt5/kf5/frameworkintegration/src/platformtheme/kdeplatformtheme.h.html#_ZNK16KdePlatformTheme11keyBindingsEN12QKeySequence11StandardKeyE) с переопределённым keyBindings().)
 
 Итак, список горячих клавиш для стандартного действия осуществляется в методе [QPlatformTheme::keyBindings](http://code.woboq.org/qt5/qtbase/src/gui/kernel/qplatformtheme.cpp.html#_ZNK14QPlatformTheme11keyBindingsEN12QKeySequence11StandardKeyE)
@@ -1841,6 +1848,19 @@ StandardKey.Quit — константа [QKeySequence::StandardKey::Quit](https:
 В последнем элементе отсутстствует KB_Win или KB_All, значит список действительно будет пустой. И это отражено в [документации](http://doc.qt.io/qt-5/qkeysequence.html#standard-shortcuts).
 
 Почему так? Потому что в Windows не определена стандартная комбинация выхода из приложения. Точнее, в официальной документации: https://support.microsoft.com/en-us/kb/126449 написана какая-то глупость, будто бы выход из приложения происходит нажатием комбинации Alt+F4, но это же очевидно не работает для многооконных приложений.
+
+P.S.: Кстати, у Qt есть зеркало на github, просто на https://code.woboq.org удобнее читать код, потому что там используется подсветка из IDE KDevelop. Если интересно узнать историю изменений, то лучше пользоваться гитхабом. Например, код QPlatformTheme::keyBindings(): https://github.com/qtproject/qtbase/blob/dev/src/gui/kernel/qplatformtheme.cpp#L605
+
+Используя git можно посмотреть историю изменений файла.
+Если есть локальная копия, то можно сделать
+```
+git log -p src/gui/kernel/qplatformtheme.cpp
+```
+На github можно воспользоваться кнопкой History: https://github.com/qtproject/qtbase/commits/dev/src/gui/kernel/qplatformtheme.cpp
+
+Чтобы узнать, кто является последним автором строчки, можно сделать git blame.
+
+На github можно воспользоваться кнопкой Blame: https://github.com/qtproject/qtbase/blame/dev/src/gui/kernel/qplatformtheme.cpp#L605
 
 ### 29 Автомасштабирование
 Автоматическое масштабирование клеток под размер окна с сохранением пропорций (то есть клетки должны оставаться квадратными)
