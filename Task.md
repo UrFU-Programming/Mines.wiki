@@ -2006,7 +2006,7 @@ index af696a0..4727e8a 100644
 1. Убедитесь, что у вас в минуте 60 секунд
 2. Сделайте так, чтобы минуты и секунды отображались двузначными числами.
 
-В качестве намёка покажу одну строчку из своих изменений:
+В качестве подсказки покажу одну строчку из своих изменений:
 ```diff
-+                property string minutes: gameTimer.minutes < 10 ? "0" + gameTimer.minutes : gameTimer.minutes
++property string minutes: gameTimer.minutes < 10 ? "0" + gameTimer.minutes : gameTimer.minutes
 ```
