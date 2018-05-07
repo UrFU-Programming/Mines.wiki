@@ -674,7 +674,7 @@ commit d590604a46bb823615c1a42e78a3b460d54c7944
 Author: Alexandr Akulich <akulichalexander@gmail.com>
 Date:   Wed Mar 16 13:02:04 2016 +0500
 
-    Cell, Field: Refactored Field::generate() invocation.
+    Cell, Field: Refactor Field::generate() invocation
 
 diff --git a/Cell.cpp b/Cell.cpp
 index 5e59ca5..6925cc4 100644
@@ -1184,7 +1184,7 @@ commit c77fef4ec297abfe387ad50b15a321880cf0a9c4
 Author: Alexandr Akulich <akulichalexander@gmail.com>
 Date:   Tue Mar 22 17:48:49 2016 +0500
 
-    MainWindow: Implemented resizeField() method.
+    MainWindow: Implement resizeField() method
 
 diff --git a/MainWindow.cpp b/MainWindow.cpp
 index 286c4af..4abc1f9 100644
@@ -1279,9 +1279,9 @@ index 407e0c9..539ddce 100644
 From c2fee20df95f2f2780c739392efed31ba4bf7abd Mon Sep 17 00:00:00 2001
 From: Alexandr Akulich <akulichalexander@gmail.com>
 Date: Thu, 28 Apr 2016 12:39:37 +0500
-Subject: [PATCH] MainWindow: Fixed scene scale.
+Subject: [PATCH] MainWindow: Fix scene scale
 
-Added missing scene rect adjustment.
+Add missing scene rect adjustment.
 ---
  MainWindow.cpp | 1 +
  1 file changed, 1 insertion(+)
@@ -1744,7 +1744,7 @@ commit d218261754faa7eca862a9d66b97c095f17216ff
 Author: Alexandr Akulich <akulichalexander@gmail.com>
 Date:   Fri Mar 25 20:06:30 2016 +0500
 
-    CellItem: Added MouseArea to open the cell on click.
+    CellItem: Add MouseArea to open the cell on click
 
 diff --git a/CellItem.qml b/CellItem.qml
 index 61ab7b9..21bd854 100644
@@ -1783,7 +1783,7 @@ index 61ab7b9..21bd854 100644
 - Текст с описанием состояния игры (Game over)
 
 ### 27 Поддержка изменения размера поля
-Изменение размера поля "стопорится" на том, что в CellItem мы используем указатели на объекты Cell. Как и в случае с изменением размера поля, отображаемого с помощью QGraphicsView, мы будем уничтожать все клетки на время изменения размера. Для этого:
+Изменение размера поля «стопорится» на том, что в CellItem мы используем указатели на объекты Cell. Как и в случае с изменением размера поля, отображаемого с помощью QGraphicsView, мы будем уничтожать все клетки на время изменения размера. Для этого:
 
 1. В Field добавим свойство bool resetInProgress.
 2. Добавим задание этого свойство в true в начале Field::setSize() и обратно в false в конце.
@@ -1895,7 +1895,7 @@ commit 5dc33a500431b955d89e76ec6effa468cbd59c6d
 Author: Alexandr Akulich <akulichalexander@gmail.com>
 Date:   Tue Apr 5 11:54:24 2016 +0500
 
-    QML/Main: Implemented cells auto scale to fit view.
+    QML/Main: Implement cells auto scale to fit view
 
 diff --git a/main.qml b/main.qml
 index af696a0..4727e8a 100644
