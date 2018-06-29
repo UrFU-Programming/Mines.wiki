@@ -92,8 +92,8 @@ class XmlData : public QObject
 {
     Q_OBJECT
 public:
-    explicit CXmlData(QObject *parent = 0);
-    ~CXmlData();
+    explicit CXmlData(QObject *parent = nullptr);
+    ~CXmlData() override;
 
     static const int latestFormat;
 
@@ -1045,7 +1045,7 @@ index ea0a33d..8e44b8b 100644
  {
  public:
 -    CellItem(Cell *cell);
-+    CellItem(Cell *cell, QGraphicsItem *parent = 0);
++    CellItem(Cell *cell, QGraphicsItem *parent = nullptr);
      static const int cellSize;
  
      // QGraphicsItem interface
